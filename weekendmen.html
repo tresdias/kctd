@@ -62,6 +62,16 @@
 
   .weekend { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin-bottom: 24px; }
   .hero { width: 100%; aspect-ratio: 16 / 7; object-fit: cover; display: block; background: var(--soft); }
+  .hero-wrap { position: relative; }
+  .hero-empty { aspect-ratio: 16 / 7; background: var(--soft); display: grid; place-items: center; color: var(--muted); font-size: 14px; }
+  .img-btn { position: absolute; right: 12px; top: 12px; padding: 6px 14px; border-radius: 999px; border: 0; background: rgba(0,0,0,.62); color: #fff; font: 600 13px var(--sans); cursor: pointer; }
+  .img-btn[hidden], .upload[hidden] { display: none; }
+  .upload { padding: 16px 22px; background: var(--soft); border-bottom: 1px solid var(--line); display: grid; gap: 12px; }
+  .upload label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .upload input { font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); max-width: 100%; }
+  .up-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .up-msg { font-size: 14px; min-height: 1.2em; }
+  .up-msg.err { color: #C62828; }
   .body { padding: 20px 22px 24px; }
   .eyebrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
   .chip { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--soft); color: var(--muted); }
@@ -104,6 +114,32 @@
   .empty, .err { text-align: center; color: var(--muted); padding: 48px 16px; }
   .skeleton { height: 420px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); animation: pulse 1.4s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .55; } }
+  section[hidden] { display: none; }
+  .team-top { position: sticky; top: var(--hdr, 100px); z-index: 5; background: var(--bg); padding: 4px 0 12px; }
+  .team-summary { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+  .team-summary b { color: var(--text); font-weight: 600; }
+  #team-search { width: 100%; font: inherit; font-size: 16px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button { flex: none; font: 600 13px var(--sans); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .chips button.on { background: var(--red); border-color: var(--red); color: #fff; }
+  .chips button span { font-weight: 400; opacity: .8; margin-left: 4px; }
+  .group { margin-top: 18px; }
+  .group h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); font-weight: 600; margin: 0 0 8px; display: flex; justify-content: space-between; }
+  .plist { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .prow { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-top: 1px solid var(--line); }
+  .prow:first-child { border-top: 0; }
+  .av { width: 46px; height: 46px; flex: none; border-radius: 50%; background: var(--soft) center / cover no-repeat; display: grid; place-items: center; font-weight: 600; font-size: 15px; color: var(--muted); }
+  .av.has { color: transparent; }
+  .pinfo { flex: 1; min-width: 0; }
+  .pname { font-weight: 600; font-size: 16px; line-height: 1.3; }
+  .ppos { font-size: 14px; color: var(--muted); }
+  .ppos.head { color: var(--red); font-weight: 600; }
+  .pmeta { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pact { display: flex; gap: 6px; flex: none; }
+  .pact a { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--text); }
+  .pact svg { width: 17px; height: 17px; }
+  @media (max-width: 420px) { .pact a.sms { display: none; } }
   footer { text-align: center; font-size: 12px; color: var(--muted); padding-bottom: 24px; }
 </style>
 </head>
@@ -119,11 +155,22 @@
     <div class="status"><span class="dot" id="dot"></span><span id="updated">Loading…</span></div>
   </div>
   <nav class="tabs">
-    <a href="#home" class="on">Home</a>
+    <a href="#home" data-tab="home" class="on">Home</a>
+    <a href="#team" data-tab="team">Team</a>
   </nav>
 </header>
 
-<main id="app"><div class="skeleton"></div></main>
+<main>
+  <section id="view-home"><div id="app"><div class="skeleton"></div></div></section>
+  <section id="view-team" hidden>
+    <div class="team-top">
+      <div id="team-summary" class="team-summary"></div>
+      <input id="team-search" type="search" placeholder="Search name, position, church, or city" aria-label="Search the roster" autocomplete="off">
+      <div id="team-chips" class="chips"></div>
+    </div>
+    <div id="team-list"><div class="skeleton"></div></div>
+  </section>
+</main>
 <footer>Kansas City Tres Días · info updates automatically from the team sheet</footer>
 
 <script>
@@ -131,6 +178,7 @@
 const SHEET_ID   = "13ppaBONF9_uz7sSAi1m327O6oLPZleSdVUXqzQ-dciU";
 const SHEET_TAB  = "Home";          // tab name in the Google Sheet
 const REFRESH_MS = 60 * 1000;       // re-check the sheet every 60 seconds
+const SCRIPT_URL = "";              // paste the Apps Script web app URL here to turn on image uploads
 
 /* Color names -> swatch hex. Add more here, or type "Name (#hex)" in the sheet. */
 const COLOR_MAP = {
@@ -220,34 +268,34 @@ function countdown(r) {
    Tries a normal fetch first; if the browser blocks it (file preview,
    opened from your computer, strict networks), falls back to a script-tag
    load, which Google Sheets also supports. */
-function gvizUrl(extra) {
-  return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json${extra || ""}&headers=1&sheet=${encodeURIComponent(SHEET_TAB)}&_=${Date.now()}`;
+function gvizUrl(tab, extra) {
+  return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json${extra || ""}&headers=1&sheet=${encodeURIComponent(tab)}&_=${Date.now()}`;
 }
-async function viaFetch() {
-  const res = await fetch(gvizUrl(), { cache: "no-store" });
+async function viaFetch(tab) {
+  const res = await fetch(gvizUrl(tab), { cache: "no-store" });
   if (!res.ok) throw new Error("HTTP " + res.status);
   const txt = await res.text();
   return JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
 }
-function viaScript() {
+function viaScript(tab) {
   return new Promise((resolve, reject) => {
-    const cb = "kctdSheet_" + Date.now();
+    const cb = "kctdSheet_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
     const s = document.createElement("script");
     const done = () => { delete window[cb]; s.remove(); clearTimeout(t); };
     const t = setTimeout(() => { done(); reject(new Error("Sheet timed out")); }, 15000);
     window[cb] = data => { done(); resolve(data); };
     s.onerror = () => { done(); reject(new Error("Sheet script blocked")); };
-    s.src = gvizUrl(";responseHandler:" + cb);
+    s.src = gvizUrl(tab, ";responseHandler:" + cb);
     document.head.appendChild(s);
   });
 }
 let useScript = false;
-async function loadRows() {
+async function loadRows(tab = SHEET_TAB) {
   let json;
-  if (useScript) json = await viaScript();
+  if (useScript) json = await viaScript(tab);
   else {
-    try { json = await viaFetch(); }
-    catch (e) { console.warn("Fetch blocked, switching to script load:", e.message); useScript = true; json = await viaScript(); }
+    try { json = await viaFetch(tab); }
+    catch (e) { console.warn("Fetch blocked, switching to script load:", e.message); useScript = true; json = await viaScript(tab); }
   }
   if (json.status === "error") throw new Error(json.errors?.[0]?.detailed_message || "Sheet error");
   const cols = json.table.cols.map(c => clean(c.label).toLowerCase());
@@ -276,7 +324,8 @@ function renderWeekend(row) {
   const rector    = clean(get(row, "Rector"));
   const rEmail    = clean(get(row, "Rector Email"));
   const letter    = clean(get(row, "Rector Letter"));
-  const img       = imageUrl(get(row, "Weekend Image"));
+  const rawImg    = clean(get(row, "Weekend Image"));
+  const datesRaw  = clean(get(row, "Weekend Dates"));
   const range     = parseRange(get(row, "Weekend Dates"));
   const colors    = splitList(get(row, "Colors")).map(swatch);
   const symbols   = splitList(get(row, "Symbols"));
@@ -299,9 +348,32 @@ function renderWeekend(row) {
 
   const mail = (e) => e ? ` · <a href="mailto:${esc(e)}">Email</a>` : "";
 
+  const key = theme + "|" + datesRaw;
+  const ov = overrides.get(key);
+  let imgSrc = resolved.get(rawImg) || imageUrl(rawImg);
+  if (ov && rawImg !== ov.url && Date.now() < ov.until) imgSrc = ov.local;
+  const canUpload = !!SCRIPT_URL;
+  const hero = `
+    <div class="hero-wrap" data-theme="${esc(theme)}" data-dates="${esc(datesRaw)}">
+      ${imgSrc
+        ? `<img class="hero" src="${esc(imgSrc)}" data-path="${esc(rawImg)}" alt="${esc(theme || "Weekend image")}" onerror="kctdImgError(this)">`
+        : (canUpload ? `<div class="hero-empty">No weekend image yet</div>` : "")}
+      ${canUpload ? `
+        <button class="img-btn" type="button" onclick="kctdOpenUpload(this)">${imgSrc ? "Change image" : "Add image"}</button>
+        <div class="upload" hidden>
+          <label>Photo<input type="file" accept="image/*" class="up-file" onchange="kctdClearMsg(this)"></label>
+          <label>Upload code<input type="password" class="up-code" autocomplete="off" oninput="kctdClearMsg(this)"></label>
+          <div class="up-row">
+            <button class="btn primary up-go" type="button" onclick="kctdUpload(this)">Upload</button>
+            <button class="btn" type="button" onclick="kctdCloseUpload(this)">Cancel</button>
+          </div>
+          <div class="up-msg" role="status"></div>
+        </div>` : ""}
+    </div>`;
+
   return `
   <article class="weekend">
-    ${img ? `<img class="hero" src="${esc(img)}" alt="${esc(theme || "Weekend image")}" onerror="this.remove()">` : ""}
+    ${hero}
     <div class="body">
       <div class="eyebrow">
         <span class="chip active">Active</span>
@@ -336,6 +408,101 @@ function renderWeekend(row) {
   </article>`;
 }
 
+/* ===== Image upload ===== */
+const resolved = new Map();   // sheet path -> image data (for "Photos/..." style paths)
+const overrides = new Map();  // freshly uploaded image, shown until the sheet catches up
+let panelOpen = false;
+const store = {
+  get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+
+function noImage(img) {
+  if (SCRIPT_URL) {
+    const d = document.createElement("div");
+    d.className = "hero-empty"; d.textContent = "Image couldn't load. Upload a new one.";
+    img.replaceWith(d);
+    const b = d.parentNode.querySelector(".img-btn"); if (b) b.textContent = "Add image";
+  } else img.remove();
+}
+window.kctdImgError = async img => {
+  const path = img.dataset.path || "";
+  if (img.dataset.tried || !SCRIPT_URL || !path || isUrl(path)) return noImage(img);
+  img.dataset.tried = "1";
+  try {
+    const res = await fetch(`${SCRIPT_URL}?action=resolve&path=${encodeURIComponent(path)}`);
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error);
+    resolved.set(path, out.dataUrl);
+    img.src = out.dataUrl;
+  } catch (e) { console.warn("Image lookup failed:", e.message); noImage(img); }
+};
+
+window.kctdOpenUpload = btn => {
+  const p = btn.closest(".hero-wrap").querySelector(".upload");
+  p.hidden = false; btn.hidden = true; panelOpen = true;
+  p.querySelector(".up-code").value = store.get("kctdUploadCode");
+  p.querySelector(".up-msg").textContent = "";
+};
+window.kctdCloseUpload = el => {
+  const w = el.closest(".hero-wrap");
+  w.querySelector(".upload").hidden = true;
+  w.querySelector(".img-btn").hidden = false;
+  panelOpen = false;
+};
+window.kctdClearMsg = el => {
+  const m = el.closest(".upload").querySelector(".up-msg");
+  if (m.classList.contains("err")) { m.textContent = ""; m.className = "up-msg"; }
+};
+
+async function shrinkImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => rej(new Error("That file isn't a photo this browser can open. Try a JPG or PNG."));
+      i.src = url;
+    });
+    const s = Math.min(1, 1800 / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+    const x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(im, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.85);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+window.kctdUpload = async btn => {
+  const w = btn.closest(".hero-wrap"), p = w.querySelector(".upload"), msg = p.querySelector(".up-msg");
+  const file = p.querySelector(".up-file").files[0];
+  const code = p.querySelector(".up-code").value.trim();
+  msg.className = "up-msg err";
+  if (!file) { msg.textContent = "Choose a photo first."; return; }
+  if (!code) { msg.textContent = "Enter the upload code."; return; }
+  btn.disabled = true; msg.className = "up-msg"; msg.textContent = "Uploading…";
+  try {
+    const image = await shrinkImage(file);
+    const res = await fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ code, image, name: file.name, theme: w.dataset.theme, dates: w.dataset.dates })
+    });
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || "Upload didn't go through. Try again.");
+    store.set("kctdUploadCode", code);
+    overrides.set(w.dataset.theme + "|" + w.dataset.dates, { url: out.url, local: image, until: Date.now() + 10 * 60 * 1000 });
+    panelOpen = false; lastHtml = "";
+    msg.textContent = "Saved to the sheet.";
+    setTimeout(refresh, 800);
+  } catch (e) {
+    msg.className = "up-msg err";
+    msg.textContent = e.message === "Failed to fetch" ? "Couldn't reach the upload service. Check your connection and try again." : e.message;
+    btn.disabled = false;
+  }
+};
+
 let lastHtml = "";
 async function refresh() {
   const app = document.getElementById("app");
@@ -343,11 +510,12 @@ async function refresh() {
   const upd = document.getElementById("updated");
   try {
     const rows = (await loadRows()).filter(isActive);
+    activeIds = rows.map(r => clean(get(r, "Weekend ID"))).filter(Boolean);
     rows.sort((a, b) => ((parseRange(get(a, "Weekend Dates"))?.start || 0) - (parseRange(get(b, "Weekend Dates"))?.start || 0)));
     const html = rows.length
       ? rows.map(renderWeekend).join("")
       : `<div class="empty">No active weekend right now. Mark a row's <b>Active</b> column TRUE in the sheet to show it here.</div>`;
-    if (html !== lastHtml) { app.innerHTML = html; lastHtml = html; }
+    if (html !== lastHtml && !panelOpen) { app.innerHTML = html; lastHtml = html; }
     dot.className = "dot";
     upd.textContent = "Live · updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   } catch (e) {
@@ -358,9 +526,162 @@ async function refresh() {
   }
 }
 
-refresh();
-setInterval(refresh, REFRESH_MS);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+/* ===== Team roster tab ===== */
+const ROSTER_TABS = ["tresdias_roster", "Team Roster", "Roster"];  // first one that exists is used
+let activeIds = [], roster = [], rosterKey = "", rosterTab = "", teamFilter = "All", teamQuery = "";
+const thumbCache = new Map();
+const ICON = {
+  call: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+  sms:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8.4 19z"/></svg>',
+  mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'
+};
+
+async function loadRoster() {
+  const tabs = rosterTab ? [rosterTab] : ROSTER_TABS;
+  for (const t of tabs) {
+    try {
+      const rows = await loadRows(t);
+      if (rows.some(r => "name" in r) && rows.some(r => "position" in r || "team" in r)) { rosterTab = t; return rows; }
+    } catch (e) { console.warn("Roster tab", t, e.message); }
+  }
+  throw new Error("Couldn't find the roster tab");
+}
+
+const cityOnly = s => clean(s).replace(/,?\s*\d{5}(-\d{4})?\s*$/, "");
+const digits = s => clean(s).replace(/[^\d+]/g, "");
+const initials = n => clean(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
+const isHead = pos => /^(head\b|rector$)/i.test(clean(pos));
+
+function personRow(p) {
+  const tel = digits(p.phone);
+  const meta = [p.church, cityOnly(p.city)].filter(Boolean).join(" · ");
+  return `<div class="prow">
+    <div class="av" data-photo="${esc(p.photo)}">${esc(initials(p.name))}</div>
+    <div class="pinfo">
+      <div class="pname">${esc(p.name)}</div>
+      ${p.position ? `<div class="ppos ${isHead(p.position) ? "head" : ""}">${esc(p.position)}</div>` : ""}
+      ${meta ? `<div class="pmeta">${esc(meta)}</div>` : ""}
+    </div>
+    <div class="pact">
+      ${tel ? `<a href="tel:${esc(tel)}" aria-label="Call ${esc(p.name)}">${ICON.call}</a><a class="sms" href="sms:${esc(tel)}" aria-label="Text ${esc(p.name)}">${ICON.sms}</a>` : ""}
+      ${p.email ? `<a href="mailto:${esc(p.email)}" aria-label="Email ${esc(p.name)}">${ICON.mail}</a>` : ""}
+    </div>
+  </div>`;
+}
+
+function renderTeam() {
+  const teams = [];
+  roster.forEach(p => { if (!teams.includes(p.team)) teams.push(p.team); });
+  if (teamFilter !== "All" && !teams.includes(teamFilter)) teamFilter = "All";
+
+  document.getElementById("team-summary").innerHTML =
+    `<b>${roster.length}</b> on the team · <b>${teams.length}</b> teams`;
+  document.getElementById("team-chips").innerHTML =
+    ["All", ...teams].map(t => {
+      const n = t === "All" ? roster.length : roster.filter(p => p.team === t).length;
+      return `<button type="button" data-team="${esc(t)}" class="${t === teamFilter ? "on" : ""}">${esc(t || "Other")}<span>${n}</span></button>`;
+    }).join("");
+
+  const q = teamQuery.toLowerCase();
+  const shown = roster.filter(p =>
+    (teamFilter === "All" || p.team === teamFilter) &&
+    (!q || [p.name, p.position, p.church, p.city, p.team].join(" ").toLowerCase().includes(q)));
+
+  const list = document.getElementById("team-list");
+  if (!roster.length) { list.innerHTML = `<div class="empty">No one on the roster yet.</div>`; return; }
+  if (!shown.length) { list.innerHTML = `<div class="empty">No one matches “${esc(teamQuery)}”.</div>`; return; }
+  list.innerHTML = teams.filter(t => shown.some(p => p.team === t)).map(t => {
+    const ppl = shown.filter(p => p.team === t);
+    return `<div class="group"><h2><span>${esc(t || "Other")}</span><span>${ppl.length}</span></h2>
+      <div class="plist">${ppl.map(personRow).join("")}</div></div>`;
+  }).join("");
+  loadPhotos();
+}
+
+/* Photos: Drive/web links load directly; AppSheet paths go through the Apps Script */
+function thumbGet(path) {
+  if (thumbCache.has(path)) return thumbCache.get(path);
+  try { const v = localStorage.getItem("kctdThumb:" + path); if (v) { thumbCache.set(path, v); return v; } } catch (e) {}
+  return null;
+}
+function thumbSet(path, v) {
+  thumbCache.set(path, v);
+  try { if (v) localStorage.setItem("kctdThumb:" + path, v); } catch (e) {}
+}
+function paint(el, src) {
+  const probe = new Image();
+  probe.onload = () => { el.style.backgroundImage = `url("${src}")`; el.classList.add("has"); };
+  probe.src = src;
+}
+let photoBusy = false;
+async function loadPhotos() {
+  const avs = [...document.querySelectorAll(".av[data-photo]")].filter(a => a.dataset.photo);
+  const need = [];
+  avs.forEach(a => {
+    const path = a.dataset.photo;
+    if (isUrl(path)) return paint(a, imageUrl(path));
+    const t = thumbGet(path);
+    if (t) paint(a, t); else if (!thumbCache.has(path) && !need.includes(path)) need.push(path);
+  });
+  if (!need.length || !SCRIPT_URL || photoBusy) return;
+  photoBusy = true;
+  try {
+    for (let i = 0; i < need.length; i += 15) {
+      const chunk = need.slice(i, i + 15);
+      const res = await fetch(`${SCRIPT_URL}?action=thumbs&paths=${encodeURIComponent(JSON.stringify(chunk))}`);
+      const out = await res.json();
+      chunk.forEach(path => thumbSet(path, (out.thumbs || {})[path] || null));
+      document.querySelectorAll(".av[data-photo]").forEach(a => { const t = thumbGet(a.dataset.photo); if (t && !a.classList.contains("has")) paint(a, t); });
+    }
+  } catch (e) { console.warn("Photo lookup failed:", e.message); }
+  photoBusy = false;
+}
+
+async function refreshRoster() {
+  try {
+    let rows = (await loadRoster()).filter(r => clean(get(r, "Name")));
+    if (activeIds.length && rows.some(r => clean(get(r, "Weekend ID")))) {
+      rows = rows.filter(r => activeIds.includes(clean(get(r, "Weekend ID"))));
+    }
+    const next = rows.map(r => ({
+      name: clean(get(r, "Name")), position: clean(get(r, "Position")), team: clean(get(r, "Team")),
+      phone: clean(get(r, "Phone")), email: clean(get(r, "Email")).toLowerCase(),
+      city: clean(get(r, "City State Zip", "City")), church: clean(get(r, "Church")),
+      photo: clean(get(r, "Photo"))
+    }));
+    const key = JSON.stringify(next);
+    if (key !== rosterKey) { roster = next; rosterKey = key; renderTeam(); }
+  } catch (e) {
+    console.error(e);
+    if (!rosterKey) document.getElementById("team-list").innerHTML =
+      `<div class="err">Couldn't load the team roster. Check that the sheet is shared as “Anyone with the link can view.”</div>`;
+  }
+}
+
+document.getElementById("team-search").addEventListener("input", e => { teamQuery = e.target.value.trim(); renderTeam(); });
+document.getElementById("team-chips").addEventListener("click", e => {
+  const b = e.target.closest("button[data-team]"); if (!b) return;
+  teamFilter = b.dataset.team; renderTeam();
+});
+
+/* keep the search bar tucked under the header */
+function sizeHeader() { document.documentElement.style.setProperty("--hdr", document.querySelector("header.top").offsetHeight + "px"); }
+sizeHeader(); window.addEventListener("resize", sizeHeader);
+
+/* ===== Tabs ===== */
+function showTab() {
+  const tab = location.hash === "#team" ? "team" : "home";
+  document.getElementById("view-home").hidden = tab !== "home";
+  document.getElementById("view-team").hidden = tab !== "team";
+  document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
+}
+window.addEventListener("hashchange", showTab);
+showTab();
+
+async function refreshAll() { await refresh(); await refreshRoster(); }
+refreshAll();
+setInterval(refreshAll, REFRESH_MS);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshAll(); });
 </script>
 </body>
 </html>
