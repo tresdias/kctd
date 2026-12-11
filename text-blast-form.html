@@ -313,7 +313,8 @@
 
     <div class="field">
       <label for="numbers">Send to (paste phone numbers) *</label>
-      <textarea id="numbers" placeholder="Paste phone numbers here, one per line. Any format works. Names next to the numbers are fine too."></textarea>
+      <textarea id="numbers" placeholder="Copy the phone number column from Google Sheets or Excel and paste it here."></textarea>
+      <div class="hint">Copy just the phone column, or copy the name columns and the phone column together (first name, last name, phone). Names are only used to show who replied in your Google Sheet. They are never sent in the text.</div>
       <div class="numcount" id="numcount"></div>
       <div class="badlist" id="badlist"></div>
     </div>
@@ -430,7 +431,7 @@
         const nameText = c.replace(/[0-9()+\-.]/g, ' ').replace(/\s+/g, ' ').trim();
         if (digits.length === 11 && digits.charAt(0) === '1') digits = digits.slice(1);
         if (digits.length === 10) found.push({ phone: digits, name: nameText });
-        else if (digits.length === 0) nameBits.push(nameText);
+        else if (digits.length === 0) nameBits.push(c); // keep names exactly as typed (hyphens, periods)
         else invalid.push(c);
       });
       if (!found.length) {
