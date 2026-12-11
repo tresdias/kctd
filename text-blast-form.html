@@ -165,6 +165,14 @@
     margin-bottom: 20px;
     font-weight: 600;
   }
+  .replylink {
+    margin-top: 16px;
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.5;
+    text-align: center;
+  }
+  .replylink a { color: var(--teal-dark); font-weight: 600; }
   .counter-note { font-size: 12px; color: var(--muted-light); margin-top: 6px; line-height: 1.4; }
   .numcount { font-size: 12.5px; color: var(--teal-dark); font-weight: 600; margin-top: 6px; }
   .badlist, .charwarn {
@@ -305,7 +313,7 @@
 
     <div class="field">
       <label for="numbers">Send to (paste phone numbers) *</label>
-      <textarea id="numbers" placeholder="Paste phone numbers here, one per line. Any format works."></textarea>
+      <textarea id="numbers" placeholder="Paste phone numbers here, one per line. Any format works. Names next to the numbers are fine too."></textarea>
       <div class="numcount" id="numcount"></div>
       <div class="badlist" id="badlist"></div>
     </div>
@@ -320,6 +328,8 @@
     <button class="send" id="sendBtn">Send text</button>
 
     <div class="status" id="status"></div>
+
+    <div class="replylink hidden" id="replylink">To check replies, <a id="replyAnchor" href="#" target="_blank" rel="noopener">open the Google Sheet</a> and look at the Replies tab.</div>
   </div>
 </div>
 
@@ -351,6 +361,10 @@
           enteredCode = code;
           senderName = data.name;
           document.getElementById('sendingas').textContent = 'Sending as ' + senderName;
+          if (data.sheetUrl) {
+            document.getElementById('replyAnchor').href = data.sheetUrl;
+            document.getElementById('replylink').classList.remove('hidden');
+          }
           gateEl.classList.add('hidden');
           mainCardEl.classList.remove('hidden');
         } else {
@@ -399,20 +413,34 @@
   }
 
   // ---------- Phone numbers ----------
+  // Accepts plain numbers, or lines that also have a name next to the number
+  // (for example "Jane Smith<tab>816-555-1234"). Returns [{phone, name}].
   function parseNumbers(raw) {
     const seen = {};
     const valid = [];
     const invalid = [];
-    raw.split(/[\n\r,;\t]+/).forEach(function (chunk) {
-      const original = chunk.trim();
-      if (!original) return;
-      let digits = original.replace(/\D/g, '');
-      if (digits.length === 11 && digits.charAt(0) === '1') digits = digits.slice(1);
-      if (digits.length === 10) {
-        if (!seen[digits]) { seen[digits] = true; valid.push(digits); }
-      } else {
-        invalid.push(original);
+    raw.split(/[\n\r]+/).forEach(function (line) {
+      if (!line.trim()) return;
+      const found = [];
+      const nameBits = [];
+      line.split(/[\t,;]+/).forEach(function (cell) {
+        const c = cell.trim();
+        if (!c) return;
+        let digits = c.replace(/\D/g, '');
+        const nameText = c.replace(/[0-9()+\-.]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (digits.length === 11 && digits.charAt(0) === '1') digits = digits.slice(1);
+        if (digits.length === 10) found.push({ phone: digits, name: nameText });
+        else if (digits.length === 0) nameBits.push(nameText);
+        else invalid.push(c);
+      });
+      if (!found.length) {
+        if (nameBits.length) invalid.push(nameBits.join(' '));
+        return;
       }
+      if (found.length === 1 && !found[0].name && nameBits.length) found[0].name = nameBits.join(' ');
+      found.forEach(function (f) {
+        if (!seen[f.phone]) { seen[f.phone] = true; valid.push(f); }
+      });
     });
     return { valid: valid, invalid: invalid };
   }
@@ -421,7 +449,9 @@
     const r = parseNumbers(numbersEl.value);
     validNumbers = r.valid;
     if (r.valid.length) {
-      numcountEl.textContent = r.valid.length + (r.valid.length === 1 ? ' valid number found' : ' valid numbers found');
+      const named = r.valid.filter(function (v) { return v.name; }).length;
+      numcountEl.textContent = r.valid.length + (r.valid.length === 1 ? ' valid number found' : ' valid numbers found') +
+        (named ? ' (' + named + ' with names)' : '');
     } else {
       numcountEl.textContent = '';
     }
@@ -508,14 +538,16 @@
     if (badChars.length) { setStatus('Remove the emojis or special symbols first.', 'error'); return; }
     if (totalChars > 160) { setStatus('That is over 160 characters. Please shorten it.', 'error'); return; }
 
+    const validNumbersSent = validNumbers.length;
     sendBtn.disabled = true;
     setStatus('Sending…', 'pending');
 
-    callBackend({ action: 'send', code: enteredCode, subject: subject, message: message, phoneNumbers: validNumbers })
+    callBackend({ action: 'send', code: enteredCode, subject: subject, message: message, phoneNumbers: validNumbers.map(function (v) { return v.phone; }), contacts: validNumbers.filter(function (v) { return v.name; }) })
       .then(function (data) {
         sendBtn.disabled = false;
         if (data.ok) {
-          setStatus('Sent to ' + data.result.RecipientsCount + ' recipients.', 'ok');
+          const n = Number(data.result.RecipientsCount) || validNumbersSent;
+          setStatus('Sent to ' + n + (n === 1 ? ' recipient.' : ' recipients.'), 'ok');
           subjectEl.value = '';
           messageEl.value = '';
           updateCharCount();
