@@ -173,6 +173,32 @@
     text-align: center;
   }
   .replylink a { color: var(--teal-dark); font-weight: 600; }
+  .exgrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.4fr;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: 12.5px;
+    color: var(--muted);
+    background: #fff;
+  }
+  .exgrid span {
+    padding: 6px 9px;
+    border-right: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .exgrid span:nth-child(3n) { border-right: none; }
+  .exgrid span:nth-last-child(-n+3) { border-bottom: none; }
+  .exnote {
+    font-size: 12px;
+    color: var(--muted-light);
+    line-height: 1.4;
+    margin: 6px 0 8px;
+  }
   .counter-note { font-size: 12px; color: var(--muted-light); margin-top: 6px; line-height: 1.4; }
   .numcount { font-size: 12.5px; color: var(--teal-dark); font-weight: 600; margin-top: 6px; }
   .badlist, .charwarn {
@@ -313,8 +339,12 @@
 
     <div class="field">
       <label for="numbers">Send to (paste phone numbers) *</label>
-      <textarea id="numbers" placeholder="Copy the phone number column from Google Sheets or Excel and paste it here."></textarea>
-      <div class="hint">Copy just the phone column, or copy the name columns and the phone column together (first name, last name, phone). Names are only used to show who replied in your Google Sheet. They are never sent in the text.</div>
+      <div class="exgrid" aria-hidden="true">
+        <span>Jane</span><span>Doe</span><span>816-555-0142</span>
+        <span>John</span><span>Smith</span><span>913-555-0187</span>
+      </div>
+      <div class="exnote">Copy cells like these from Google Sheets or Excel and paste below. Names are optional and never texted.</div>
+      <textarea id="numbers" placeholder="Paste here"></textarea>
       <div class="numcount" id="numcount"></div>
       <div class="badlist" id="badlist"></div>
     </div>
