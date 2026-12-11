@@ -156,7 +156,60 @@
     line-height: 1.4;
   }
 
-  /* Group selection */
+  .sendingas {
+    font-size: 13px;
+    color: var(--teal-dark);
+    background: var(--teal-tint);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 20px;
+    font-weight: 600;
+  }
+  .counter-note { font-size: 12px; color: var(--muted-light); margin-top: 6px; line-height: 1.4; }
+  .numcount { font-size: 12.5px; color: var(--teal-dark); font-weight: 600; margin-top: 6px; }
+  .badlist, .charwarn {
+    font-size: 12.5px;
+    color: var(--error);
+    background: var(--error-tint);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-top: 8px;
+    line-height: 1.45;
+    display: none;
+    word-break: break-word;
+  }
+  .sample {
+    background: var(--error-tint);
+    border: 2px solid var(--error);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 22px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #7a2f2b;
+  }
+  .sample .sample-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+    color: var(--error);
+  }
+  .sample .bubble {
+    background: #fff;
+    border: 1px solid #ecc4c1;
+    border-radius: 12px 12px 12px 3px;
+    padding: 9px 12px;
+    color: var(--ink);
+    font-size: 13.5px;
+  }
+  .sample .bubble b { color: var(--error); }
+  .sample .rules { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; }
+  .sample .rules li { margin-bottom: 2px; }
+  .notice.rule { background: #fdf0ef; border-color: #ecc4c1; color: #7a2f2b; }
+  .notice.rule strong { color: var(--error); }
+  .notice + .notice { margin-top: -10px; }
 
   button.send {
     width: 100%;
@@ -219,7 +272,7 @@
     <h1>Text Blast</h1>
     <p class="sub">Enter the access code to continue.</p>
     <input type="password" id="passcode" placeholder="Access code" autocomplete="off">
-    <div class="error" id="gateError">That code isn't right — try again.</div>
+    <div class="error" id="gateError">That code isn't right. Try again.</div>
     <button class="send" id="unlockBtn">Continue</button>
   </div>
 
@@ -228,31 +281,39 @@
     <p class="sub">Fill this in and it goes out through EZ Texting.</p>
     <p class="sub limit">Please keep it short and sweet. Total is <strong>160 characters</strong>, including the weekend name and number field.</p>
 
-    <div class="notice">
-      <strong>Important:</strong> if your roster has changed, someone added or removed, please message the media chair first. We want to make sure this goes out to the right people.
+    <div class="notice rule">
+      <strong>Important:</strong> plain text only, 160 characters or less. No emojis and no special symbols. EZ Texting charges extra for messages that go over 160 characters or include emojis or special characters, so the form will not let those through.
     </div>
 
-    <div class="field">
-      <label for="sender">Sender first and last name *</label>
-      <input type="text" id="sender" placeholder="e.g. Sarah Miller" autocomplete="name">
+    <div class="sample">
+      <div class="sample-title">Example of a good text</div>
+      <div class="bubble"><b>KCTD#13</b><br>Team meeting Sat 9am at the church. Please bring your binder. Thanks!</div>
+      <ul class="rules">
+        <li>Letters, numbers and basic punctuation are fine.</li>
+        <li>No emojis, and no fancy symbols or accented letters.</li>
+        <li>Weekend name and message together: 160 max.</li>
+      </ul>
     </div>
+
+    <div class="sendingas" id="sendingas"></div>
 
     <div class="field">
       <label for="subject">Weekend name and number *</label>
       <input type="text" id="subject" maxlength="13" placeholder="e.g. KCTD#13">
-      <div class="hint">Max 13 characters — appears as the message header recipients see.</div>
+      <div class="hint">Max 13 characters. This shows as the header recipients see.</div>
     </div>
 
     <div class="field">
-      <label for="groupSelect">Send to *</label>
-      <select id="groupSelect">
-        <option value="" disabled selected>Loading groups…</option>
-      </select>
+      <label for="numbers">Send to (paste phone numbers) *</label>
+      <textarea id="numbers" placeholder="Paste phone numbers here, one per line. Any format works."></textarea>
+      <div class="numcount" id="numcount"></div>
+      <div class="badlist" id="badlist"></div>
     </div>
 
     <div class="field">
       <label for="message">Message *</label>
-      <textarea id="message" maxlength="160" placeholder="Type the text here…"></textarea>
+      <textarea id="message" maxlength="160" placeholder="Type the text here..."></textarea>
+      <div class="charwarn" id="charwarn"></div>
       <div class="charcount" id="charcount">0 / 160</div>
     </div>
 
@@ -266,9 +327,9 @@
   // Paste the Web App URL from your Apps Script deployment here:
   const API_URL = "https://script.google.com/macros/s/AKfycbyTmaorLv24eT9kBqUUBFZT3uUnjYm8fGg-bUw3UqyTegxpwqFPkJMQCN-XwzDRFQ7f/exec";
 
-  // Change this to whatever you want the shared access code to be.
-  // It also needs to match ACCESS_CODE in Code.gs's Script Properties.
-  const ACCESS_CODE = "Jesusislord";
+  // Each person has their own code, kept in the "Access" tab of the Google Sheet.
+  let enteredCode = '';
+  let senderName = '';
 
   const gateEl = document.getElementById('gate');
   const mainCardEl = document.getElementById('mainCard');
@@ -277,27 +338,49 @@
   const unlockBtn = document.getElementById('unlockBtn');
 
   function unlock() {
-    if (passcodeEl.value === ACCESS_CODE) {
-      gateEl.classList.add('hidden');
-      mainCardEl.classList.remove('hidden');
-      loadGroups();
-    } else {
-      gateErrorEl.style.display = 'block';
-    }
+    const code = passcodeEl.value.trim();
+    if (!code) { gateErrorEl.textContent = 'Enter your code.'; gateErrorEl.style.display = 'block'; return; }
+    unlockBtn.disabled = true;
+    unlockBtn.textContent = 'Checking...';
+    gateErrorEl.style.display = 'none';
+    callBackend({ action: 'login', code: code })
+      .then(function (data) {
+        unlockBtn.disabled = false;
+        unlockBtn.textContent = 'Continue';
+        if (data.ok) {
+          enteredCode = code;
+          senderName = data.name;
+          document.getElementById('sendingas').textContent = 'Sending as ' + senderName;
+          gateEl.classList.add('hidden');
+          mainCardEl.classList.remove('hidden');
+        } else {
+          gateErrorEl.textContent = data.error || "That code isn't right. Try again.";
+          gateErrorEl.style.display = 'block';
+        }
+      })
+      .catch(function () {
+        unlockBtn.disabled = false;
+        unlockBtn.textContent = 'Continue';
+        gateErrorEl.textContent = "Couldn't reach the server. Try again.";
+        gateErrorEl.style.display = 'block';
+      });
   }
   unlockBtn.addEventListener('click', unlock);
   passcodeEl.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') unlock();
   });
 
-  const senderEl = document.getElementById('sender');
   const subjectEl = document.getElementById('subject');
   const messageEl = document.getElementById('message');
   const charcountEl = document.getElementById('charcount');
   const sendBtn = document.getElementById('sendBtn');
   const statusEl = document.getElementById('status');
 
-  const groupSelect = document.getElementById('groupSelect');
+  const numbersEl = document.getElementById('numbers');
+  const numcountEl = document.getElementById('numcount');
+  const badlistEl = document.getElementById('badlist');
+  const charwarnEl = document.getElementById('charwarn');
+  let validNumbers = [];
 
   function setStatus(text, kind) {
     statusEl.className = 'status ' + kind;
@@ -315,78 +398,120 @@
     }).then(function (r) { return r.json(); });
   }
 
-  function loadGroups() {
-    fetch(API_URL + '?action=groups')
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        groupSelect.innerHTML = '';
-        if (!data.ok) {
-          const opt = document.createElement('option');
-          opt.textContent = data.error;
-          opt.disabled = true;
-          opt.selected = true;
-          groupSelect.appendChild(opt);
-          return;
-        }
-        if (!data.groups.length) {
-          const opt = document.createElement('option');
-          opt.textContent = 'No groups found in EZ Texting.';
-          opt.disabled = true;
-          opt.selected = true;
-          groupSelect.appendChild(opt);
-          return;
-        }
-        const placeholder = document.createElement('option');
-        placeholder.value = '';
-        placeholder.textContent = 'Select a group';
-        placeholder.disabled = true;
-        placeholder.selected = true;
-        groupSelect.appendChild(placeholder);
-
-        data.groups
-          .slice()
-          .sort(function (a, b) { return a.localeCompare(b, undefined, { sensitivity: 'base' }); })
-          .forEach(function (name) {
-            const opt = document.createElement('option');
-            opt.value = name;
-            opt.textContent = name;
-            groupSelect.appendChild(opt);
-          });
-      })
-      .catch(function () {
-        groupSelect.innerHTML = '';
-        const opt = document.createElement('option');
-        opt.textContent = "Couldn't reach the backend. Check API_URL.";
-        opt.disabled = true;
-        opt.selected = true;
-        groupSelect.appendChild(opt);
-      });
+  // ---------- Phone numbers ----------
+  function parseNumbers(raw) {
+    const seen = {};
+    const valid = [];
+    const invalid = [];
+    raw.split(/[\n\r,;\t]+/).forEach(function (chunk) {
+      const original = chunk.trim();
+      if (!original) return;
+      let digits = original.replace(/\D/g, '');
+      if (digits.length === 11 && digits.charAt(0) === '1') digits = digits.slice(1);
+      if (digits.length === 10) {
+        if (!seen[digits]) { seen[digits] = true; valid.push(digits); }
+      } else {
+        invalid.push(original);
+      }
+    });
+    return { valid: valid, invalid: invalid };
   }
 
+  function updateNumbers() {
+    const r = parseNumbers(numbersEl.value);
+    validNumbers = r.valid;
+    if (r.valid.length) {
+      numcountEl.textContent = r.valid.length + (r.valid.length === 1 ? ' valid number found' : ' valid numbers found');
+    } else {
+      numcountEl.textContent = '';
+    }
+    if (r.invalid.length) {
+      badlistEl.style.display = 'block';
+      badlistEl.textContent = "Couldn't read: " + r.invalid.join(', ');
+    } else {
+      badlistEl.style.display = 'none';
+      badlistEl.textContent = '';
+    }
+  }
+  numbersEl.addEventListener('input', updateNumbers);
+  numbersEl.addEventListener('paste', function () { setTimeout(updateNumbers, 0); });
+
+  // ---------- Plain text only (GSM-7) ----------
+  // EZ Texting bills extra when a text has emojis or characters outside the
+  // standard GSM set, because the whole message switches to Unicode.
+  const GSM_BASIC = "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
+  const GSM_EXT = "^{}\\[~]|€"; // allowed, but each counts as 2 characters
+
+  // iPhones and Word love to swap in "smart" punctuation. Quietly turn it back into plain characters.
+  function normalizeText(s) {
+    return s
+      .replace(/[‘’‚‛′]/g, "'")
+      .replace(/[“”„‟″]/g, '"')
+      .replace(/[–—−]/g, '-')
+      .replace(/…/g, '...')
+      .replace(/[    ​]/g, ' ');
+  }
+
+  function gsmLength(s) {
+    let n = 0;
+    const bad = [];
+    for (const ch of s) { // iterates by code point, so an emoji is one item
+      if (GSM_BASIC.indexOf(ch) !== -1) n += 1;
+      else if (GSM_EXT.indexOf(ch) !== -1) n += 2;
+      else { n += 1; if (bad.indexOf(ch) === -1) bad.push(ch); }
+    }
+    return { length: n, bad: bad };
+  }
+
+  function cleanField(el) {
+    const cleaned = normalizeText(el.value);
+    if (cleaned !== el.value) {
+      const pos = el.selectionStart;
+      el.value = cleaned;
+      try { el.setSelectionRange(pos, pos); } catch (e) {}
+    }
+  }
+
+  let totalChars = 0;
+  let badChars = [];
+
   function updateCharCount() {
-    const total = subjectEl.value.length + messageEl.value.length;
-    charcountEl.textContent = total + ' / 160';
-    charcountEl.classList.toggle('over', total > 160);
-    sendBtn.disabled = total > 160;
+    cleanField(subjectEl);
+    cleanField(messageEl);
+    const a = gsmLength(subjectEl.value);
+    const b = gsmLength(messageEl.value);
+    totalChars = a.length + b.length;
+    badChars = a.bad.concat(b.bad.filter(function (c) { return a.bad.indexOf(c) === -1; }));
+
+    charcountEl.textContent = totalChars + ' / 160';
+    charcountEl.classList.toggle('over', totalChars > 160);
+
+    if (badChars.length) {
+      charwarnEl.style.display = 'block';
+      charwarnEl.textContent = 'These characters are not allowed (emojis or special symbols): ' + badChars.join(' ') + '  Please remove them.';
+    } else {
+      charwarnEl.style.display = 'none';
+      charwarnEl.textContent = '';
+    }
+    sendBtn.disabled = totalChars > 160 || badChars.length > 0;
   }
   messageEl.addEventListener('input', updateCharCount);
   subjectEl.addEventListener('input', updateCharCount);
 
   sendBtn.addEventListener('click', function () {
-    const sender = senderEl.value.trim();
     const subject = subjectEl.value.trim();
     const message = messageEl.value.trim();
-    const group = groupSelect.value;
 
-    if (!sender) { setStatus('Enter your name first.', 'error'); return; }
     if (!subject) { setStatus('Enter the weekend name and number.', 'error'); return; }
     if (!message) { setStatus('Type a message first.', 'error'); return; }
-    if (!group) { setStatus('Pick a group.', 'error'); return; }
+    if (!validNumbers.length) { setStatus('Paste at least one valid phone number.', 'error'); return; }
+    if (badChars.length) { setStatus('Remove the emojis or special symbols first.', 'error'); return; }
+    if (totalChars > 160) { setStatus('That is over 160 characters. Please shorten it.', 'error'); return; }
 
     sendBtn.disabled = true;
     setStatus('Sending…', 'pending');
 
-    callBackend({ action: 'send', code: ACCESS_CODE, sender: sender, subject: subject, message: message, groups: [group] })
+    callBackend({ action: 'send', code: enteredCode, subject: subject, message: message, phoneNumbers: validNumbers })
       .then(function (data) {
         sendBtn.disabled = false;
         if (data.ok) {
@@ -394,7 +519,8 @@
           subjectEl.value = '';
           messageEl.value = '';
           updateCharCount();
-          groupSelect.selectedIndex = 0;
+          numbersEl.value = '';
+          updateNumbers();
         } else {
           setStatus(data.error || 'Something went wrong.', 'error');
         }
@@ -405,7 +531,6 @@
       });
   });
 
-  // Groups load once the correct access code is entered — see unlock() above.
 </script>
 
 </body>
